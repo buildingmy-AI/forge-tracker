@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FORGE">
+<meta name="theme-color" content="#0B0C0E">
+<title>FORGE</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230B0C0E'/%3E%3Cpath d='M20 70 L50 25 L80 70' stroke='%23E0A43B' stroke-width='8' fill='none'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   DESIGN TOKENS  (edit these to reskin the whole app)
+   ============================================================ */
+:root{
+  --bg:#0B0C0E;          /* matte near-black base */
+  --panel:#141619;       /* card surface */
+  --panel-2:#1A1D21;     /* raised surface */
+  --line:#2A2F36;        /* hairline steel divider */
+  --line-2:#3A424C;      /* brighter hairline */
+  --ink:#EDEFF2;         /* primary text (magnesium white) */
+  --ink-dim:#9AA2AC;     /* secondary text */
+  --ink-faint:#5C636D;   /* tertiary / captions */
+  --signal:#E0A43B;      /* amber redline / primary accent */
+  --signal-dim:#8a6a2a;
+  --pos:#5FBF6B;         /* gain / on-track */
+  --neg:#D96A5A;         /* over / warning */
+  --info:#6FB7D6;        /* cool structural accent */
+  --radius:3px;
+  --tap:44px;            /* min touch target */
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+body{max-width:640px;margin:0 auto;min-height:100vh;position:relative}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+
+/* ---------- top bar with carbon weave (restrained) ---------- */
+.topbar{position:sticky;top:0;z-index:20;padding:calc(var(--safe-t) + 14px) 18px 12px;
+  border-bottom:1px solid var(--line);
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.022) 0 2px,transparent 2px 4px),
+    repeating-linear-gradient(-45deg,rgba(255,255,255,.022) 0 2px,transparent 2px 4px),
+    linear-gradient(180deg,#141619,#0e0f12);
+}
+.brand{display:flex;align-items:baseline;justify-content:space-between}
+.brand h1{font-size:15px;letter-spacing:.42em;font-weight:700;margin:0;padding-left:2px}
+.brand .date{font-size:11px;letter-spacing:.14em;color:var(--ink-faint)}
+.brand .accentbar{width:26px;height:3px;background:var(--signal);margin-top:6px;box-shadow:0 0 10px rgba(224,164,59,.5)}
+
+/* ---------- views ---------- */
+.view{display:none;padding:16px 14px calc(96px + var(--safe-b))}
+.view.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- cards ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;position:relative}
+.card.edge{border-left:2px solid var(--signal)}
+.card.edge-info{border-left:2px solid var(--info)}
+.card h2{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);
+  margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2 .tick{width:8px;height:1px;background:var(--line-2);flex:1}
+
+/* ---------- gauge ---------- */
+.gauge-wrap{margin-bottom:12px}
+.gauge-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px}
+.gauge-big{font-size:38px;line-height:1;font-weight:700;letter-spacing:-.02em}
+.gauge-unit{font-size:13px;color:var(--ink-dim);margin-left:4px;letter-spacing:.05em}
+.gauge-sub{font-size:12px;color:var(--ink-dim);text-align:right}
+.gauge-sub b{color:var(--ink)}
+.bar{height:12px;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;
+  position:relative;overflow:hidden}
+.bar .fill{height:100%;background:linear-gradient(90deg,var(--signal-dim),var(--signal));transition:width .4s ease}
+.bar .redline{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--neg);box-shadow:0 0 6px var(--neg)}
+.bar.over .fill{background:linear-gradient(90deg,#7a3b30,var(--neg))}
+
+/* ---------- big number entry ---------- */
+.entry-row{display:flex;gap:8px;margin-bottom:10px}
+.entry-row input{flex:1;min-height:var(--tap);background:var(--panel-2);border:1px solid var(--line-2);
+  color:var(--ink);border-radius:var(--radius);padding:0 14px;font-size:20px;letter-spacing:.02em}
+.entry-row input::placeholder{color:var(--ink-faint);font-size:15px}
+.btn{min-height:var(--tap);border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink);
+  border-radius:var(--radius);padding:0 16px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.btn.primary{background:var(--signal);color:#1a1204;border-color:var(--signal);font-weight:700}
+.btn.primary:active{filter:brightness(.9)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:34px;padding:0 12px;font-size:11px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.4}
+
+/* ---------- quick eats chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;padding:0 12px;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:var(--radius);color:var(--ink);display:flex;align-items:center;gap:8px;font-size:13px}
+.chip b{color:var(--signal);font-family:ui-monospace,monospace;font-size:12px}
+.chip .x{color:var(--ink-faint);font-size:16px;padding-left:2px;line-height:1}
+
+/* ---------- log list ---------- */
+.loglist{margin-top:4px}
+.logitem{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;
+  border-bottom:1px solid var(--line);font-size:14px}
+.logitem:last-child{border-bottom:0}
+.logitem .lbl{color:var(--ink-dim)}
+.logitem .val{display:flex;align-items:center;gap:12px}
+.logitem .kcal{color:var(--ink);font-family:ui-monospace,monospace}
+.logitem .del{color:var(--ink-faint);font-size:18px;line-height:1;padding:4px}
+
+/* ---------- stat grid ---------- */
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.stat{background:var(--panel);padding:12px 10px;text-align:center}
+.stat .n{font-size:20px;font-weight:700;font-family:ui-monospace,monospace}
+.stat .l{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px}
+.stat .n.pos{color:var(--pos)} .stat .n.neg{color:var(--neg)} .stat .n.sig{color:var(--signal)}
+
+/* ---------- forms ---------- */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-faint);margin-bottom:6px}
+.field input,.field select{width:100%;min-height:var(--tap);background:var(--panel-2);
+  border:1px solid var(--line-2);color:var(--ink);border-radius:var(--radius);padding:0 12px;font-size:16px}
+.field.split{display:flex;gap:10px}
+.field.split>div{flex:1}
+.seg{display:flex;border:1px solid var(--line-2);border-radius:var(--radius);overflow:hidden}
+.seg button{flex:1;min-height:var(--tap);background:var(--panel-2);border:0;color:var(--ink-dim);
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.seg button.on{background:var(--signal);color:#1a1204;font-weight:700}
+.seg button+button{border-left:1px solid var(--line-2)}
+
+/* ---------- workout ---------- */
+.daypick{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.daypick button{white-space:nowrap;min-height:38px;padding:0 14px;background:var(--panel-2);
+  border:1px solid var(--line);color:var(--ink-dim);border-radius:var(--radius);font-size:12px;letter-spacing:.08em}
+.daypick button.on{background:var(--panel);border-color:var(--signal);color:var(--ink)}
+.ex{margin-bottom:12px}
+.ex-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}
+.ex-name{font-size:15px;font-weight:600}
+.ex-cue{font-size:11px;color:var(--ink-faint);margin-top:2px;line-height:1.4}
+.ex-target{font-size:11px;color:var(--info);white-space:nowrap;font-family:ui-monospace,monospace;padding-top:2px}
+.next{background:var(--panel-2);border:1px dashed var(--line-2);border-radius:var(--radius);
+  padding:8px 10px;margin:8px 0;font-size:12px;color:var(--ink-dim);display:flex;gap:8px;align-items:center}
+.next b{color:var(--signal);font-family:ui-monospace,monospace}
+.next .tag{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);
+  border:1px solid var(--line);padding:2px 5px;border-radius:2px}
+.setgrid{display:grid;grid-template-columns:22px 1fr 1fr 1fr 40px;gap:6px;align-items:center;margin-bottom:6px}
+.setgrid .sh{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);text-align:center}
+.setgrid input{min-height:40px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+  border-radius:2px;text-align:center;font-size:15px;font-family:ui-monospace,monospace;padding:0}
+.setgrid .sn{text-align:center;color:var(--ink-faint);font-size:12px;font-family:ui-monospace,monospace}
+.setgrid .logged{color:var(--pos);font-size:16px;text-align:center}
+
+/* ---------- charts ---------- */
+.chart{width:100%;height:auto;display:block;margin-top:4px}
+.legend{display:flex;gap:14px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-faint);margin-top:8px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:10px;height:2px;display:inline-block}
+
+/* ---------- banner ---------- */
+.banner{border:1px solid var(--signal);border-left-width:3px;background:rgba(224,164,59,.06);
+  border-radius:var(--radius);padding:12px;margin-bottom:12px;font-size:13px;line-height:1.5;color:var(--ink)}
+.banner.pos{border-color:var(--pos);background:rgba(95,191,107,.06)}
+.banner .row{display:flex;gap:10px;margin-top:10px}
+.empty{color:var(--ink-faint);font-size:13px;text-align:center;padding:18px 8px;line-height:1.5}
+
+/* ---------- bottom tabs ---------- */
+.tabs{position:fixed;bottom:0;left:0;right:0;max-width:640px;margin:0 auto;z-index:30;
+  display:flex;background:linear-gradient(180deg,#111316,#0a0b0d);border-top:1px solid var(--line);
+  padding-bottom:var(--safe-b)}
+.tabs button{flex:1;min-height:58px;background:transparent;border:0;color:var(--ink-faint);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6}
+.tabs button.on{color:var(--signal)}
+.tabs button.on svg{filter:drop-shadow(0 0 5px rgba(224,164,59,.5))}
+
+.small{font-size:11px;color:var(--ink-faint);line-height:1.5}
+.divlabel{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);margin:16px 0 8px}
+.inline-add{display:flex;gap:8px;margin-top:10px}
+.inline-add input{flex:1;min-height:40px;background:var(--panel-2);border:1px solid var(--line);
+  color:var(--ink);border-radius:2px;padding:0 10px;font-size:14px}
+.inline-add input.w{flex:0 0 90px}
+.toast{position:fixed;bottom:calc(76px + var(--safe-b));left:50%;transform:translateX(-50%);
+  background:var(--panel-2);border:1px solid var(--line-2);color:var(--ink);padding:10px 16px;
+  border-radius:var(--radius);font-size:13px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;
+  box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <h1>FORGE</h1>
+    <div class="date mono" id="today-label"></div>
+  </div>
+  <div class="accentbar"></div>
+</div>
+
+<!-- ================= EAT ================= -->
+<section id="view-eat" class="view active"></section>
+
+<!-- ================= LIFT ================= -->
+<section id="view-lift" class="view"></section>
+
+<!-- ================= PROFILE ================= -->
+<section id="view-profile" class="view"></section>
+
+<nav class="tabs">
+  <button data-tab="eat" class="on">
+    <svg viewBox="0 0 24 24"><path d="M6 3v7a3 3 0 0 0 6 0V3M9 3v18M18 3c-1.5 1-2 3-2 6s.5 4 2 4v8"/></svg>
+    Eat
+  </button>
+  <button data-tab="lift">
+    <svg viewBox="0 0 24 24"><path d="M4 9v6M20 9v6M7 7v10M17 7v10M7 12h10"/></svg>
+    Lift
+  </button>
+  <button data-tab="profile">
+    <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+    Profile
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   FORGE — offline eat + lift tracker
+   All data lives in this device's browser (localStorage).
+   Nothing is sent anywhere. Export a backup from Profile.
+   ---------------------------------------------------------------
+   HOW TO UPDATE THE APP:
+   - Quick Eats, program templates and tunables live in CONFIG below.
+   - Add an exercise: drop a new object into a day's `ex` array.
+   - Change surplus / gain-rate logic: see CONFIG.gain.
+   ================================================================ */
+
+/* ---------------- CONFIG (safe to edit) ---------------- */
+const CONFIG = {
+  gain: {
+    // target lean-bulk rate as a fraction of bodyweight per week
+    targetRateLow: 0.0025,   // 0.25%/wk
+    targetRateHigh: 0.006,   // 0.60%/wk
+    surplusStep: 150,        // kcal nudge when stalled / too fast
+    minDaysForTrend: 12,     // need this many days of weigh-ins before nudging
+    defaultSurplus: 350,     // starting surplus over maintenance
+  },
+  // Default daily "active energy" (Apple Fitness Move kcal). You update this
+  // per day on the Eat tab; this is only the fallback when a day has none.
+  defaultActiveKcal: 500,
+  quickEats: [
+    {name:'Whey scoop', kcal:120},
+    {name:'2 eggs', kcal:160},
+    {name:'Chicken 200g', kcal:330},
+    {name:'Rice 1 cup', kcal:205},
+    {name:'Peanut butter tbsp', kcal:95},
+    {name:'Greek yogurt', kcal:150},
+    {name:'Banana', kcal:105},
+    {name:'Olive oil tbsp', kcal:120},
+  ],
+  // increments for suggested load rounding
+  inc: { kg:2.5, lb:5 },
+  // nag to back up after this many days since the last export
+  backupReminderDays: 7,
+};
+
+/* ---------------- Program templates (from the hypertrophy manual) ----------------
+   rir array length = number of working sets. Lower RIR = closer to failure.
+   Manual rules baked in: compounds 2-3 RIR, isolations 1 then 0 on last set,
+   heavy free-weight compounds kept 2-3+ RIR, stretch-biased picks preferred. */
+const TEMPLATES = {
+  ul4: {
+    label:'Upper / Lower — 4 day',
+    days:[
+      {name:'Upper A', ex:[
+        {id:'inc_bench', name:'Incline bench press', sets:3, lo:6, hi:10, rir:[2,2,1], cue:'~30–45° incline. Grows whole pec + upper. Keep the angle, add load.'},
+        {id:'pullup',    name:'Pull-up / lat pulldown', sets:3, lo:6, hi:12, rir:[2,2,1], cue:'Elbows down and in for lats. Add load once 8–10 clean bodyweight reps.'},
+        {id:'tbar_row',  name:'Chest-supported row', sets:3, lo:8, hi:12, rir:[2,1,1], cue:'Chest on pad kills cheating — added load = real growth. Elbows ~45°.'},
+        {id:'oh_tri',    name:'Overhead cable triceps ext', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Overhead lengthens the long head. ~40% more growth than pressdowns.'},
+        {id:'preacher',  name:'Preacher curl', sets:3, lo:6, hi:12, rir:[1,1,0], cue:'Locked in, biceps lengthened, cheat-proof.'},
+        {id:'lat_raise', name:'High cable lateral raise', sets:3, lo:12, hi:20, rir:[1,1,0], cue:'High cable = tension in the stretch. Add reps before load.'},
+      ]},
+      {name:'Lower A', ex:[
+        {id:'squat',   name:'Squat', sets:3, lo:6, hi:10, rir:[3,2,2], cue:'#1 lift. Deep stretch bottom. Keep 2–3 RIR — recovery cost is high.'},
+        {id:'rdl',     name:'Romanian deadlift', sets:3, lo:6, hi:10, rir:[3,2,2], cue:'Big stretch at bottom, no rounding. Best hinge for stimulus-to-fatigue.'},
+        {id:'leg_ext', name:'Leg extension', sets:3, lo:10, hi:15, rir:[1,1,0], cue:'Seat back to bias rectus femoris. Optional lengthened partials last set.'},
+        {id:'seat_curl',name:'Seated leg curl', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Pre-stretched hamstring — ~50% more growth than lying. Lean forward.'},
+        {id:'calf',    name:'Standing calf raise', sets:4, lo:8, hi:20, rir:[1,1,1,0], cue:'Straight leg. Full stretch, no bounce.'},
+      ]},
+      {name:'Upper B', ex:[
+        {id:'ohp',       name:'Overhead press', sets:3, lo:6, hi:10, rir:[2,2,1], cue:'Fundamental vertical push. Front + side delts, triceps.'},
+        {id:'dips',      name:'Weighted dips', sets:3, lo:6, hi:10, rir:[2,1,1], cue:'Deep range for pecs/tris. Lean forward if shoulders complain.'},
+        {id:'pulldown',  name:'Lat pulldown', sets:3, lo:8, hi:12, rir:[2,1,1], cue:'Neutral/close grip, drive elbows straight down.'},
+        {id:'cable_row', name:'Cable row', sets:3, lo:8, hi:12, rir:[1,1,0], cue:'Spread blades on stretch, squeeze on pull.'},
+        {id:'bayesian',  name:'Bayesian cable curl', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'High cable behind you — tension while biceps is long.'},
+        {id:'rear_delt', name:'Reverse pec deck (side-on)', sets:3, lo:12, hi:20, rir:[1,1,0], cue:'Turn side-on to double the lengthened range.'},
+      ]},
+      {name:'Lower B', ex:[
+        {id:'rdl2',     name:'Romanian deadlift', sets:3, lo:6, hi:10, rir:[3,2,2], cue:'Second hinge exposure. Progress the load, hold the stretch.'},
+        {id:'hack',     name:'Hack squat / leg press', sets:3, lo:8, hi:12, rir:[2,2,1], cue:'Push closer to failure than free squats — lower risk.'},
+        {id:'hipthrust',name:'Hip thrust', sets:3, lo:8, hi:15, rir:[2,1,1], cue:'Glute overload without taxing quads. Hard lockout.'},
+        {id:'seat_curl2',name:'Seated leg curl', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Controlled eccentric, deep stretch.'},
+        {id:'leg_ext2', name:'Leg extension', sets:3, lo:10, hi:15, rir:[1,1,0], cue:'Second quad isolation exposure.'},
+        {id:'calf2',    name:'Standing calf raise', sets:4, lo:8, hi:20, rir:[1,1,1,0], cue:'Full stretch every rep.'},
+      ]},
+    ]
+  },
+  fb3: {
+    label:'Full body — 3 day',
+    days:[
+      {name:'Full A', ex:[
+        {id:'squat',   name:'Squat', sets:3, lo:6, hi:10, rir:[3,2,2], cue:'Deep stretch. Keep 2–3 RIR.'},
+        {id:'inc_bench',name:'Incline bench press', sets:3, lo:6, hi:10, rir:[2,2,1], cue:'Whole pec + upper.'},
+        {id:'tbar_row',name:'Chest-supported row', sets:3, lo:8, hi:12, rir:[2,1,1], cue:'Chest on pad, no cheating.'},
+        {id:'lat_raise',name:'High cable lateral raise', sets:3, lo:12, hi:20, rir:[1,1,0], cue:'Tension in the stretch.'},
+        {id:'oh_tri',  name:'Overhead cable triceps ext', sets:2, lo:8, hi:15, rir:[1,0], cue:'Lengthens long head.'},
+      ]},
+      {name:'Full B', ex:[
+        {id:'rdl',     name:'Romanian deadlift', sets:3, lo:6, hi:10, rir:[3,2,2], cue:'Stretch at bottom.'},
+        {id:'pulldown',name:'Pull-up / lat pulldown', sets:3, lo:6, hi:12, rir:[2,2,1], cue:'Elbows down and in.'},
+        {id:'ohp',     name:'Overhead press', sets:3, lo:6, hi:10, rir:[2,2,1], cue:'Vertical push.'},
+        {id:'seat_curl',name:'Seated leg curl', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Pre-stretched hamstring.'},
+        {id:'preacher',name:'Preacher curl', sets:2, lo:6, hi:12, rir:[1,0], cue:'Cheat-proof.'},
+      ]},
+      {name:'Full C', ex:[
+        {id:'hack',    name:'Hack squat / leg press', sets:3, lo:8, hi:12, rir:[2,2,1], cue:'Quads, safe to push.'},
+        {id:'dips',    name:'Weighted dips', sets:3, lo:6, hi:10, rir:[2,1,1], cue:'Deep pec/tri range.'},
+        {id:'cable_row',name:'Cable row', sets:3, lo:8, hi:12, rir:[2,1,1], cue:'Mid-back.'},
+        {id:'rear_delt',name:'Reverse pec deck (side-on)', sets:3, lo:12, hi:20, rir:[1,1,0], cue:'Double the lengthened range.'},
+        {id:'calf',    name:'Standing calf raise', sets:4, lo:8, hi:20, rir:[1,1,1,0], cue:'Straight leg.'},
+      ]},
+    ]
+  },
+  ppl6: {
+    label:'Push / Pull / Legs — 6 day',
+    days:[
+      {name:'Push A', ex:[
+        {id:'inc_bench',name:'Incline bench press', sets:3, lo:6, hi:10, rir:[2,2,1], cue:'Whole pec + upper.'},
+        {id:'ohp',     name:'Overhead press', sets:3, lo:6, hi:10, rir:[2,2,1], cue:'Vertical push.'},
+        {id:'dips',    name:'Weighted dips', sets:3, lo:6, hi:10, rir:[2,1,1], cue:'Deep range.'},
+        {id:'lat_raise',name:'High cable lateral raise', sets:3, lo:12, hi:20, rir:[1,1,0], cue:'Stretch tension.'},
+        {id:'oh_tri',  name:'Overhead cable triceps ext', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Long head.'},
+      ]},
+      {name:'Pull A', ex:[
+        {id:'pullup',  name:'Pull-up / lat pulldown', sets:3, lo:6, hi:12, rir:[2,2,1], cue:'Lats.'},
+        {id:'tbar_row',name:'Chest-supported row', sets:3, lo:8, hi:12, rir:[2,1,1], cue:'Mid-back, no cheating.'},
+        {id:'rear_delt',name:'Reverse pec deck (side-on)', sets:3, lo:12, hi:20, rir:[1,1,0], cue:'Rear delts.'},
+        {id:'preacher',name:'Preacher curl', sets:3, lo:6, hi:12, rir:[1,1,0], cue:'Cheat-proof.'},
+        {id:'bayesian',name:'Bayesian cable curl', sets:2, lo:8, hi:15, rir:[1,0], cue:'Biceps long.'},
+      ]},
+      {name:'Legs A', ex:[
+        {id:'squat',   name:'Squat', sets:3, lo:6, hi:10, rir:[3,2,2], cue:'Deep stretch.'},
+        {id:'rdl',     name:'Romanian deadlift', sets:3, lo:6, hi:10, rir:[3,2,2], cue:'Hinge.'},
+        {id:'leg_ext', name:'Leg extension', sets:3, lo:10, hi:15, rir:[1,1,0], cue:'Seat back.'},
+        {id:'seat_curl',name:'Seated leg curl', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Pre-stretch.'},
+        {id:'calf',    name:'Standing calf raise', sets:4, lo:8, hi:20, rir:[1,1,1,0], cue:'Straight leg.'},
+      ]},
+      {name:'Push B', ex:[
+        {id:'bench',   name:'Bench press', sets:3, lo:6, hi:10, rir:[2,2,1], cue:'Fundamental. Bar up + slightly back.'},
+        {id:'pec_deck',name:'Machine pec deck', sets:3, lo:10, hi:15, rir:[1,1,0], cue:'Locked-in pec isolation.'},
+        {id:'lat_raise2',name:'High cable lateral raise', sets:3, lo:12, hi:20, rir:[1,1,0], cue:'Second delt exposure.'},
+        {id:'oh_tri2', name:'Overhead cable triceps ext', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Long head.'},
+      ]},
+      {name:'Pull B', ex:[
+        {id:'pulldown',name:'Lat pulldown', sets:3, lo:8, hi:12, rir:[2,1,1], cue:'Lats.'},
+        {id:'cable_row',name:'Cable row', sets:3, lo:8, hi:12, rir:[2,1,1], cue:'Mid-back.'},
+        {id:'shrug',   name:'Dumbbell shrugs', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Upper traps, controlled.'},
+        {id:'bayesian',name:'Bayesian cable curl', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Biceps long.'},
+      ]},
+      {name:'Legs B', ex:[
+        {id:'hack',    name:'Hack squat / leg press', sets:3, lo:8, hi:12, rir:[2,2,1], cue:'Quads.'},
+        {id:'hipthrust',name:'Hip thrust', sets:3, lo:8, hi:15, rir:[2,1,1], cue:'Glutes.'},
+        {id:'seat_curl2',name:'Seated leg curl', sets:3, lo:8, hi:15, rir:[1,1,0], cue:'Hamstrings.'},
+        {id:'leg_ext2',name:'Leg extension', sets:3, lo:10, hi:15, rir:[1,1,0], cue:'Quads iso.'},
+        {id:'calf2',   name:'Standing calf raise', sets:4, lo:8, hi:20, rir:[1,1,1,0], cue:'Straight leg.'},
+      ]},
+    ]
+  }
+};
+
+/* ---------------- storage ---------------- */
+const KEY='forge_state_v1';
+function blankState(){
+  return {
+    profile:{ sex:'male', age:22, heightCm:178, weightUnit:'kg',
+      surplus:CONFIG.gain.defaultSurplus, templateKey:'ul4' },
+    quickEats: CONFIG.quickEats.slice(),
+    weights:[],        // {date:'YYYY-MM-DD', kg:Number}
+    activeKcal:{},     // {'YYYY-MM-DD': kcal}  Apple Fitness Move calories
+    calories:[],       // {id, date, label, kcal, ts}
+    workouts:[],       // {id, date, day, exId, exName, sets:[{w,r,rir}], ts}
+    meta:{ lastBackup:null, persistGranted:null }, // backup + storage-persistence status
+  };
+}
+let S = load();
+function load(){ try{ const r=localStorage.getItem(KEY); return r?migrate(JSON.parse(r)):blankState(); }catch(e){ return blankState(); } }
+function migrate(s){ const b=blankState(); return Object.assign(b,s,{profile:Object.assign(b.profile,s.profile||{}),meta:Object.assign(b.meta,s.meta||{})}); }
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ---------------- helpers ---------------- */
+const $=(s,r=document)=>r.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+function todayStr(d=new Date()){ return d.toISOString().slice(0,10); }
+function fmtDateShort(s){ const d=new Date(s+'T00:00'); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+function round(n,step){ return Math.round(n/step)*step; }
+function num(v){ const n=parseFloat(v); return isFinite(n)?n:0; }
+const KGLB=2.2046226218;
+function toKg(v,unit){ return unit==='lb'? v/KGLB : v; }
+function fromKg(kg,unit){ return unit==='lb'? kg*KGLB : kg; }
+function wUnit(){ return S.profile.weightUnit; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1600); }
+
+/* ---------------- nutrition math ---------------- */
+function latestWeightKg(){ if(!S.weights.length) return null; const w=[...S.weights].sort((a,b)=>a.date<b.date?1:-1); return w[0].kg; }
+function bmr(){
+  const kg=latestWeightKg(); const p=S.profile;
+  if(!kg) return null;
+  const base=10*kg + 6.25*p.heightCm - 5*p.age;
+  return p.sex==='male'? base+5 : base-161;   // Mifflin–St Jeor
+}
+function activeFor(date){ return (date in S.activeKcal)? S.activeKcal[date] : CONFIG.defaultActiveKcal; }
+function maintenanceFor(date){ const b=bmr(); if(b==null) return null; return Math.round(b + activeFor(date)); }
+function goalFor(date){ const m=maintenanceFor(date); if(m==null) return null; return m + S.profile.surplus; }
+function intakeFor(date){ return S.calories.filter(c=>c.date===date).reduce((a,c)=>a+c.kcal,0); }
+
+/* 7-day trailing average weight series -> [{date, avg}] over available range */
+function weightTrend(){
+  if(!S.weights.length) return [];
+  const byDate={}; S.weights.forEach(w=>{ byDate[w.date]=w.kg; }); // last wins per day
+  const dates=Object.keys(byDate).sort();
+  const first=new Date(dates[0]+'T00:00'), last=new Date(dates[dates.length-1]+'T00:00');
+  const out=[];
+  for(let d=new Date(first); d<=last; d.setDate(d.getDate()+1)){
+    const ds=todayStr(d);
+    // trailing 7-day window average of any weigh-ins present
+    let sum=0,n=0;
+    for(let k=0;k<7;k++){ const q=new Date(d); q.setDate(q.getDate()-k); const qs=todayStr(q); if(qs in byDate){ sum+=byDate[qs]; n++; } }
+    if(n>0) out.push({date:ds, avg:sum/n, raw:(ds in byDate)?byDate[ds]:null});
+  }
+  return out;
+}
+/* weekly rate kg/wk via linear fit on last ~21 days of trailing avg */
+function weeklyRate(){
+  const t=weightTrend(); if(t.length<CONFIG.gain.minDaysForTrend) return null;
+  const pts=t.slice(-21);
+  const x=pts.map((p,i)=>i), y=pts.map(p=>p.avg);
+  const n=x.length, sx=x.reduce((a,b)=>a+b,0), sy=y.reduce((a,b)=>a+b,0);
+  const sxy=x.reduce((a,xi,i)=>a+xi*y[i],0), sxx=x.reduce((a,xi)=>a+xi*xi,0);
+  const slope=(n*sxy - sx*sy)/(n*sxx - sx*sx); // kg/day
+  return slope*7;
+}
+/* returns null | {dir:'up'|'down', rate, target, suggestion} */
+function gainCheck(){
+  const kg=latestWeightKg(); const rate=weeklyRate();
+  if(kg==null||rate==null) return null;
+  const lo=CONFIG.gain.targetRateLow*kg, hi=CONFIG.gain.targetRateHigh*kg;
+  if(rate<lo) return {dir:'up', rate, lo, hi, delta:+CONFIG.gain.surplusStep};
+  if(rate>hi) return {dir:'down', rate, lo, hi, delta:-CONFIG.gain.surplusStep};
+  return {dir:'ok', rate, lo, hi, delta:0};
+}
+
+/* ---------------- lifting math (RIR autoregulation) ---------------- */
+function e1rm(w,r,rir){ const rtf=r+Math.max(0,rir); return w*(1+rtf/30); } // Epley on reps-to-failure
+function bestE1rmOfSets(sets){ return Math.max(...sets.map(s=>e1rm(s.w,s.r,s.rir||0))); }
+function lastLogFor(exId,day){
+  const rows=S.workouts.filter(w=>w.exId===exId).sort((a,b)=>a.ts<b.ts?1:-1);
+  return rows[0]||null;
+}
+/* project next session for an exercise using double-progression + RIR */
+function projectNext(ex, day){
+  const last=lastLogFor(ex.id,day);
+  const unit=wUnit(), step=CONFIG.inc[unit];
+  const targetRIR = ex.rir[ex.rir.length-1]; // effort target for the top set
+  if(!last||!last.sets.length){
+    return {weight:null, reps:ex.lo, note:'First session — pick a load you could stop '+targetRIR+' shy of failure at '+ex.lo+' reps, log it.'};
+  }
+  // find the heaviest working set as the reference
+  const ref=[...last.sets].filter(s=>s.w>0&&s.r>0).sort((a,b)=>b.w-a.w||b.r-a.r)[0];
+  if(!ref) return {weight:null, reps:ex.lo, note:'Log weight + reps to start projecting.'};
+  const rir=ref.rir||0;
+  // double progression logic
+  if(ref.r>=ex.hi && rir>=targetRIR){
+    const nw=round(ref.w+step,step);
+    return {weight:nw, reps:ex.lo, note:'Hit top of range with reps to spare — load up, reset to '+ex.lo+'.'};
+  }
+  if(ref.r>=ex.lo && rir>=targetRIR-1){
+    return {weight:ref.w, reps:Math.min(ref.r+1,ex.hi), note:'In range — same load, chase +1 rep toward '+ex.hi+'.'};
+  }
+  // fell short or grinding past target effort
+  const e=e1rm(ref.w,ref.r,rir);
+  const sugg=round(e/(1+(ex.lo+targetRIR)/30),step);
+  return {weight:Math.min(sugg,ref.w), reps:ex.lo, note:'Reps/effort came up short — hold or ease load, rebuild to '+ex.lo+'.'};
+}
+function exerciseHistory(exId){
+  // oldest -> newest, only sessions with real logged sets
+  return S.workouts.filter(w=>w.exId===exId&&w.sets.some(s=>s.w>0&&s.r>0)).sort((a,b)=>a.ts-b.ts);
+}
+
+/* ================================================================
+   SVG CHART HELPERS (dependency-free, offline)
+   ================================================================ */
+function svgLineChart(series, opts={}){
+  // series: [{name,color,points:[{x,y}], type:'line'|'bar', dash?}]
+  const W=opts.w||560, H=opts.h||200, pad={l:36,r:12,t:14,b:24};
+  const all=series.flatMap(s=>s.points);
+  if(!all.length) return '<div class="empty">No data yet.</div>';
+  const xs=all.map(p=>p.x), ys=all.map(p=>p.y);
+  let minX=Math.min(...xs), maxX=Math.max(...xs);
+  let minY=opts.minY!=null?opts.minY:Math.min(...ys), maxY=Math.max(...ys, opts.minTop||0);
+  if(minY===maxY){ minY-=1; maxY+=1; }
+  const py=(maxY-minY)*0.08; minY-=py; maxY+=py;
+  if(minX===maxX)maxX+=1;
+  const sx=x=>pad.l+(x-minX)/(maxX-minX)*(W-pad.l-pad.r);
+  const sy=y=>H-pad.b-(y-minY)/(maxY-minY)*(H-pad.t-pad.b);
+  let g='';
+  // grid + y labels
+  const ticks=4;
+  for(let i=0;i<=ticks;i++){ const yv=minY+(maxY-minY)*i/ticks; const y=sy(yv);
+    g+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#2A2F36" stroke-width="1"/>`;
+    g+=`<text x="${pad.l-6}" y="${y+3}" fill="#5C636D" font-size="9" text-anchor="end" font-family="ui-monospace,monospace">${Math.round(yv)}</text>`;
+  }
+  series.forEach(s=>{
+    if(s.type==='bar'){
+      const bw=Math.max(3,(W-pad.l-pad.r)/(all.length/series.length)*0.5);
+      s.points.forEach(p=>{ const x=sx(p.x), y=sy(p.y), y0=sy(Math.max(minY,0));
+        g+=`<rect x="${x-bw/2}" y="${Math.min(y,y0)}" width="${bw}" height="${Math.abs(y0-y)}" fill="${s.color}" opacity="0.85"/>`; });
+    } else {
+      const d=s.points.map((p,i)=>`${i?'L':'M'}${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join(' ');
+      g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dash?`stroke-dasharray="4 3"`:''} stroke-linejoin="round"/>`;
+      if(s.dots!==false) s.points.forEach(p=>{ g+=`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="2.4" fill="${s.color}"/>`; });
+    }
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
+}
+
+/* ================================================================
+   RENDER — EAT
+   ================================================================ */
+function renderEat(){
+  const el=$('#view-eat'); const t=todayStr();
+  const goal=goalFor(t), intake=intakeFor(t), maint=maintenanceFor(t);
+  const needProfile = latestWeightKg()==null;
+  let html='';
+
+  // gauge
+  if(needProfile){
+    html+=`<div class="card edge"><h2>Set up<span class="tick"></span></h2>
+      <div class="empty">Add your height, age and a first weigh-in on the <b>Profile</b> tab, then log a weight below. Your calorie goal builds from that.</div></div>`;
+  } else {
+    const pct=goal?Math.min(100,intake/goal*100):0;
+    const over=intake>goal;
+    html+=`<div class="card edge">
+      <div class="gauge-wrap">
+        <div class="gauge-top">
+          <div><span class="gauge-big mono">${intake}</span><span class="gauge-unit">kcal today</span></div>
+          <div class="gauge-sub">goal <b class="mono">${goal}</b><br><span class="small">maint ${maint} + ${S.profile.surplus} surplus</span></div>
+        </div>
+        <div class="bar ${over?'over':''}"><div class="fill" style="width:${pct}%"></div><div class="redline" style="left:${goal?Math.min(100,goal/Math.max(goal,intake)*100):100}%"></div></div>
+        <div class="gauge-sub" style="margin-top:6px;text-align:left">${over?`<span style="color:var(--neg)">${intake-goal} over goal</span>`:`<span style="color:var(--pos)">${goal-intake} to hit surplus</span>`}</div>
+      </div>
+    </div>`;
+  }
+
+  // gain autoregulation banner
+  const gc=gainCheck();
+  if(gc && gc.dir!=='ok'){
+    const rDisp=(fromKg(gc.rate,wUnit())).toFixed(2);
+    if(gc.dir==='up'){
+      html+=`<div class="banner"><b>Weight trend has stalled.</b> Your 7-day average is moving ${rDisp} ${wUnit()}/wk, below your lean-gain target. Bump the surplus by ${CONFIG.gain.surplusStep} kcal to get moving again.
+        <div class="row"><button class="btn primary sm" onclick="applySurplus(${gc.delta})">+${gc.delta} kcal</button>
+        <button class="btn ghost sm" onclick="this.closest('.banner').remove()">Dismiss</button></div></div>`;
+    } else {
+      html+=`<div class="banner"><b>Gaining fast.</b> Trend is ${rDisp} ${wUnit()}/wk — above target, likely adding more fat than needed. Ease the surplus by ${Math.abs(gc.delta)} kcal.
+        <div class="row"><button class="btn primary sm" onclick="applySurplus(${gc.delta})">${gc.delta} kcal</button>
+        <button class="btn ghost sm" onclick="this.closest('.banner').remove()">Dismiss</button></div></div>`;
+    }
+  } else if(gc && gc.dir==='ok'){
+    html+=`<div class="banner pos"><b>On track.</b> 7-day trend ${(fromKg(gc.rate,wUnit())).toFixed(2)} ${wUnit()}/wk sits in your lean-gain window.</div>`;
+  }
+
+  // backup nag (zero-account durability depends on this actually happening)
+  if(!needProfile && backupOverdue() && (S.calories.length || S.weights.length)){
+    const lb=S.meta.lastBackup;
+    html+=`<div class="banner"><b>Back up your data.</b> ${lb?('Last backup was '+daysAgoTxt(lb)+'.'):'You haven\'t backed up yet.'} This is your only safety net without a cloud account — save it to Files so a wipe or new phone can't erase your log.
+      <div class="row"><button class="btn primary sm" onclick="backupNow()">Back up now</button></div></div>`;
+  }
+
+  // add calories
+  html+=`<div class="card">
+    <h2>Log calories<span class="tick"></span></h2>
+    <div class="entry-row">
+      <input id="kcal-in" class="mono" type="number" inputmode="numeric" placeholder="calories eaten">
+      <button class="btn primary" onclick="addKcal()">Enter</button>
+    </div>
+    <div class="divlabel">Quick eats</div>
+    <div class="chips">${S.quickEats.map((q,i)=>`<button class="chip" onclick="addKcal(${q.kcal},'${q.name.replace(/'/g,"")}')">${q.name} <b>${q.kcal}</b></button>`).join('')}</div>
+    <div class="inline-add">
+      <input id="qe-name" placeholder="new quick eat">
+      <input id="qe-kcal" class="w mono" type="number" inputmode="numeric" placeholder="kcal">
+      <button class="btn sm" onclick="addQuickEat()">Add</button>
+    </div>
+  </div>`;
+
+  // today's log
+  const todays=S.calories.filter(c=>c.date===t).sort((a,b)=>b.ts-a.ts);
+  html+=`<div class="card"><h2>Today<span class="tick"></span></h2>`;
+  if(!todays.length){ html+=`<div class="empty">Nothing logged yet.</div>`; }
+  else{ html+=`<div class="loglist">${todays.map(c=>`<div class="logitem"><span class="lbl">${c.label||'entry'}</span>
+    <span class="val"><span class="kcal">${c.kcal}</span><span class="del" onclick="delKcal('${c.id}')">×</span></span></div>`).join('')}</div>`; }
+  html+=`</div>`;
+
+  // active energy for today (Apple Fitness)
+  html+=`<div class="card edge-info"><h2>Apple Fitness — Move<span class="tick"></span></h2>
+    <div class="small" style="margin-bottom:10px">Enter today's <b>Active Energy</b> (the Move ring kcal from the Fitness app). Your goal scales with it.</div>
+    <div class="entry-row">
+      <input id="active-in" class="mono" type="number" inputmode="numeric" placeholder="active kcal (today)" value="${(t in S.activeKcal)?S.activeKcal[t]:''}">
+      <button class="btn" onclick="setActive()">Save</button>
+    </div>
+    <div class="small">Using ${activeFor(t)} kcal today ${(t in S.activeKcal)?'':'(default — set it once you check your ring)'}.</div>
+  </div>`;
+
+  // charts
+  html+=renderEatCharts();
+  el.innerHTML=html;
+}
+
+function renderEatCharts(){
+  // last 21 days intake vs goal
+  const days=[]; for(let i=20;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(todayStr(d)); }
+  const intakePts=[], goalPts=[];
+  days.forEach((d,i)=>{ const g=goalFor(d); intakePts.push({x:i,y:intakeFor(d)}); if(g!=null)goalPts.push({x:i,y:g}); });
+  const hasIntake=intakePts.some(p=>p.y>0);
+  let html=`<div class="card"><h2>Intake vs goal · 21 days<span class="tick"></span></h2>`;
+  if(!hasIntake){ html+=`<div class="empty">Log a few days to see the trend.</div>`; }
+  else{
+    html+=svgLineChart([
+      {name:'intake',color:'#E0A43B',type:'bar',points:intakePts},
+      {name:'goal',color:'#6FB7D6',type:'line',dash:true,dots:false,points:goalPts},
+    ],{minY:0,minTop:1});
+    html+=`<div class="legend"><span><i style="background:#E0A43B"></i>Intake</span><span><i style="background:#6FB7D6"></i>Goal</span></div>`;
+  }
+  html+=`</div>`;
+
+  // weekly average intake vs goal
+  const weeks=weeklyAverages();
+  if(weeks.length){
+    const inPts=weeks.map((w,i)=>({x:i,y:w.intake})), goPts=weeks.map((w,i)=>({x:i,y:w.goal}));
+    html+=`<div class="card"><h2>Weekly average<span class="tick"></span></h2>`+
+      svgLineChart([
+        {name:'in',color:'#E0A43B',type:'line',points:inPts},
+        {name:'goal',color:'#6FB7D6',type:'line',dash:true,dots:false,points:goPts},
+      ],{minY:0})+
+      `<div class="legend"><span><i style="background:#E0A43B"></i>Avg intake</span><span><i style="background:#6FB7D6"></i>Avg goal</span></div>`+
+      `<div class="small" style="margin-top:8px">${weeks.slice(-1)[0].intake>=weeks.slice(-1)[0].goal?'This week you\'re averaging at or above goal — good for gaining.':'This week\'s average is under goal. Surplus needs the average, not single days.'}</div></div>`;
+  }
+
+  // weight trend
+  const t=weightTrend();
+  if(t.length){
+    const avgPts=t.map((p,i)=>({x:i,y:fromKg(p.avg,wUnit())}));
+    const rawPts=t.filter(p=>p.raw!=null).map((p,i)=>({x:t.indexOf(p),y:fromKg(p.raw,wUnit())}));
+    html+=`<div class="card edge"><h2>Bodyweight trend<span class="tick"></span></h2>`+
+      svgLineChart([
+        {name:'raw',color:'#3A424C',type:'line',dots:true,points:rawPts},
+        {name:'avg',color:'#E0A43B',type:'line',dots:false,points:avgPts},
+      ],{})+
+      `<div class="legend"><span><i style="background:#3A424C"></i>Daily</span><span><i style="background:#E0A43B"></i>7-day avg</span></div></div>`;
+  }
+  return html;
+}
+function weeklyAverages(){
+  if(!S.calories.length) return [];
+  const map={}; // weekKey -> {sumIn, days, sumGoal}
+  const allDates=new Set(S.calories.map(c=>c.date));
+  // build continuous days from first log to today
+  const first=[...allDates].sort()[0]; if(!first) return [];
+  const out=[]; let cur=new Date(first+'T00:00'); const end=new Date();
+  const buckets=[];
+  for(let d=new Date(cur); d<=end; d.setDate(d.getDate()+1)){
+    const ds=todayStr(d); const wk=Math.floor((d-new Date(first+'T00:00'))/(7*864e5));
+    buckets[wk]=buckets[wk]||{in:0,goal:0,n:0};
+    const g=goalFor(ds); buckets[wk].in+=intakeFor(ds); if(g!=null){buckets[wk].goal+=g;} buckets[wk].n++;
+  }
+  return buckets.filter(Boolean).map(b=>({intake:Math.round(b.in/b.n), goal:Math.round(b.goal/b.n)}));
+}
+
+/* ---- eat actions ---- */
+function addKcal(k,label){
+  let kcal=k, lbl=label;
+  if(k==null){ const inp=$('#kcal-in'); kcal=Math.round(num(inp.value)); if(kcal<=0){ toast('Enter a number'); return; } lbl='entry'; inp.value=''; }
+  S.calories.push({id:uid(),date:todayStr(),label:lbl||'entry',kcal:Math.round(kcal),ts:Date.now()});
+  save(); renderEat(); toast('+'+Math.round(kcal)+' kcal');
+}
+function delKcal(id){ S.calories=S.calories.filter(c=>c.id!==id); save(); renderEat(); }
+function addQuickEat(){
+  const n=$('#qe-name').value.trim(), k=Math.round(num($('#qe-kcal').value));
+  if(!n||k<=0){ toast('Name + kcal needed'); return; }
+  S.quickEats.push({name:n,kcal:k}); save(); renderEat();
+}
+function setActive(){ const v=Math.round(num($('#active-in').value)); S.activeKcal[todayStr()]=v; save(); renderEat(); toast('Active energy saved'); }
+function applySurplus(delta){ S.profile.surplus=Math.max(0,S.profile.surplus+delta); save(); renderEat(); toast('Surplus → '+S.profile.surplus); }
+
+/* ================================================================
+   RENDER — LIFT
+   ================================================================ */
+let curDayIdx=0;
+function renderLift(){
+  const el=$('#view-lift');
+  const tpl=TEMPLATES[S.profile.templateKey];
+  if(curDayIdx>=tpl.days.length) curDayIdx=0;
+  const day=tpl.days[curDayIdx];
+
+  let html=`<div class="card edge"><h2>${tpl.label}<span class="tick"></span></h2>
+    <div class="daypick">${tpl.days.map((d,i)=>`<button class="${i===curDayIdx?'on':''}" onclick="pickDay(${i})">${d.name}</button>`).join('')}</div>`;
+
+  // weekly volume snapshot
+  const vol=weeklyVolumeByMuscleNote();
+  html+=`<div class="small">Today: ${day.ex.length} exercises · log to failure only where the plan says (last-set RIR 0). Keep 2–3 in reserve on the heavy compounds.</div></div>`;
+
+  // exercises
+  day.ex.forEach((ex,ei)=>{
+    const proj=projectNext(ex,day.name);
+    const last=lastLogFor(ex.id,day.name);
+    const draftId='draft_'+ex.id;
+    html+=`<div class="card ex">
+      <div class="ex-head">
+        <div><div class="ex-name">${ex.name}</div><div class="ex-cue">${ex.cue}</div></div>
+        <div class="ex-target">${ex.sets}×${ex.lo}-${ex.hi}<br>RIR ${ex.rir.join('/')}</div>
+      </div>`;
+    // next-session projection
+    if(proj.weight!=null){
+      html+=`<div class="next"><span class="tag">Next</span><b>${proj.weight}${wUnit()} × ${proj.reps}</b><span>${proj.note}</span></div>`;
+    } else {
+      html+=`<div class="next"><span class="tag">Next</span><span>${proj.note}</span></div>`;
+    }
+    // set grid inputs
+    html+=`<div class="setgrid"><div class="sh">#</div><div class="sh">${wUnit()}</div><div class="sh">reps</div><div class="sh">rir</div><div class="sh"></div></div>`;
+    for(let s=0;s<ex.sets;s++){
+      const pv = last && last.sets[s] ? last.sets[s] : null;
+      html+=`<div class="setgrid">
+        <div class="sn">${s+1}</div>
+        <input id="${draftId}_w_${s}" class="mono" type="number" inputmode="decimal" placeholder="${pv?pv.w:''}">
+        <input id="${draftId}_r_${s}" class="mono" type="number" inputmode="numeric" placeholder="${pv?pv.r:ex.lo}">
+        <input id="${draftId}_rir_${s}" class="mono" type="number" inputmode="numeric" placeholder="${ex.rir[s]}">
+        <div class="sn">${ex.rir[s]}</div>
+      </div>`;
+    }
+    html+=`<button class="btn sm wide" style="margin-top:8px" onclick="logExercise('${ex.id}','${ex.name.replace(/'/g,"")}','${day.name}',${ex.sets})">Log ${ex.name.split(' ')[0]}</button>`;
+    // mini progressive-overload chart
+    const hist=exerciseHistory(ex.id);
+    if(hist.length>=2){
+      const e1Pts=hist.map((w,i)=>({x:i,y:round(bestE1rmOfSets(w.sets),0.1)}));
+      html+=`<div style="margin-top:10px"><div class="divlabel">Estimated 1RM · progressive overload</div>`+
+        svgLineChart([{name:'e1rm',color:'#E0A43B',type:'line',points:e1Pts}],{h:130})+`</div>`;
+    }
+    html+=`</div>`;
+  });
+
+  el.innerHTML=html;
+}
+function weeklyVolumeByMuscleNote(){ return ''; }
+function pickDay(i){ curDayIdx=i; renderLift(); }
+function logExercise(exId,exName,day,setCount){
+  const sets=[];
+  for(let s=0;s<setCount;s++){
+    const w=num(document.getElementById('draft_'+exId+'_w_'+s)?.value);
+    const r=Math.round(num(document.getElementById('draft_'+exId+'_r_'+s)?.value));
+    let rir=document.getElementById('draft_'+exId+'_rir_'+s)?.value;
+    rir=rir===''?null:Math.round(num(rir));
+    if(w>0&&r>0) sets.push({w,r,rir:rir==null?0:rir});
+  }
+  if(!sets.length){ toast('Enter at least one set'); return; }
+  S.workouts.push({id:uid(),date:todayStr(),day,exId,exName,sets,ts:Date.now()});
+  save(); renderLift(); toast(exName.split(' ')[0]+' logged');
+}
+
+/* ================================================================
+   RENDER — PROFILE
+   ================================================================ */
+function renderProfile(){
+  const el=$('#view-profile'); const p=S.profile;
+  const lw=latestWeightKg();
+  const b=bmr(), maint=maintenanceFor(todayStr()), goal=goalFor(todayStr());
+  let html='';
+
+  // key stats
+  html+=`<div class="card edge"><h2>Readout<span class="tick"></span></h2>
+    <div class="stats">
+      <div class="stat"><div class="n mono sig">${b?Math.round(b):'—'}</div><div class="l">BMR</div></div>
+      <div class="stat"><div class="n mono">${maint||'—'}</div><div class="l">Maintenance</div></div>
+      <div class="stat"><div class="n mono pos">${goal||'—'}</div><div class="l">Goal</div></div>
+    </div>
+    <div class="small" style="margin-top:10px">Maintenance = BMR (Mifflin–St Jeor) + today's Apple Fitness active energy. Goal adds your ${p.surplus} kcal surplus.</div>
+  </div>`;
+
+  // body
+  html+=`<div class="card"><h2>Body<span class="tick"></span></h2>
+    <div class="field split">
+      <div><label>Sex</label>
+        <div class="seg"><button class="${p.sex==='male'?'on':''}" onclick="setProfile('sex','male')">Male</button><button class="${p.sex==='female'?'on':''}" onclick="setProfile('sex','female')">Female</button></div>
+      </div>
+      <div><label>Age</label><input id="p-age" type="number" inputmode="numeric" value="${p.age}" onchange="setProfile('age',this.value)"></div>
+    </div>
+    <div class="field"><label>Height (cm)</label><input id="p-h" type="number" inputmode="decimal" value="${p.heightCm}" onchange="setProfile('heightCm',this.value)"></div>
+    <div class="field"><label>Weight unit</label>
+      <div class="seg"><button class="${p.weightUnit==='kg'?'on':''}" onclick="setProfile('weightUnit','kg')">kg</button><button class="${p.weightUnit==='lb'?'on':''}" onclick="setProfile('weightUnit','lb')">lb</button></div>
+    </div>
+    <div class="field"><label>Log weight (${wUnit()}) — today</label>
+      <div class="entry-row"><input id="w-in" class="mono" type="number" inputmode="decimal" placeholder="${lw?fromKg(lw,wUnit()).toFixed(1):'weight'}">
+      <button class="btn primary" onclick="addWeight()">Save</button></div>
+    </div>`;
+  // recent weigh-ins
+  const recent=[...S.weights].sort((a,b)=>a.date<b.date?1:-1).slice(0,6);
+  if(recent.length){ html+=`<div class="loglist">${recent.map(w=>`<div class="logitem"><span class="lbl">${fmtDateShort(w.date)}</span>
+    <span class="val"><span class="kcal">${fromKg(w.kg,wUnit()).toFixed(1)} ${wUnit()}</span><span class="del" onclick="delWeight('${w.date}')">×</span></span></div>`).join('')}</div>`; }
+  html+=`</div>`;
+
+  // nutrition targets
+  const protein = lw? {lo:Math.round(lw*1.6), hi:Math.round(lw*2.2)} : null;
+  html+=`<div class="card"><h2>Targets<span class="tick"></span></h2>
+    <div class="field"><label>Surplus over maintenance (kcal)</label>
+      <div class="entry-row"><input id="surplus-in" class="mono" type="number" inputmode="numeric" value="${p.surplus}">
+      <button class="btn" onclick="setSurplusManual()">Set</button></div>
+    </div>
+    ${protein?`<div class="small">Protein target: <b class="mono" style="color:var(--ink)">${protein.lo}–${protein.hi} g/day</b> (1.6–2.2 g/kg). Hit the daily total; timing is minor.</div>`:`<div class="small">Log a weight to get a protein target.</div>`}
+  </div>`;
+
+  // program
+  html+=`<div class="card"><h2>Training split<span class="tick"></span></h2>
+    <div class="field"><label>Program</label>
+      <select id="tpl-sel" onchange="setProfile('templateKey',this.value)">
+        ${Object.entries(TEMPLATES).map(([k,v])=>`<option value="${k}" ${p.templateKey===k?'selected':''}>${v.label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="small">All built on the hypertrophy manual: stretch-biased picks, 10–20 hard sets/muscle/wk, RIR-based double progression. The app projects each next session from your logged sets.</div>
+  </div>`;
+
+  // data / backup
+  const lb=S.meta.lastBackup;
+  const lbTxt = lb ? daysAgoTxt(lb) : 'never';
+  const overdue = backupOverdue();
+  const pTxt = S.meta.persistGranted===true ? 'Granted — iOS marked this storage persistent.'
+             : S.meta.persistGranted===false ? 'Not granted — iOS may still clear storage under pressure. Back up regularly.'
+             : 'Unknown.';
+  html+=`<div class="card ${overdue?'edge':'edge-info'}"><h2>Backup<span class="tick"></span></h2>
+    <div class="small" style="margin-bottom:10px">Your data lives only on this device. Back up to Files (iCloud) so a wipe or new phone doesn't lose it.</div>
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat" style="grid-column:span 3"><div class="n mono ${overdue?'neg':'pos'}" style="font-size:15px">${lbTxt}</div><div class="l">Last backup</div></div>
+    </div>
+    <div class="entry-row"><button class="btn primary wide" onclick="backupNow()">Back up now</button></div>
+    <div class="divlabel">Restore</div>
+    <div class="entry-row"><input id="import-file" type="file" accept="application/json,.json" style="padding-top:9px" onchange="importFile(event)"></div>
+    <details style="margin-top:6px"><summary class="small" style="cursor:pointer">Restore by pasting text instead</summary>
+      <div class="inline-add" style="margin-top:8px"><input id="import-in" placeholder="paste backup JSON"><button class="btn sm" onclick="importData()">Import</button></div>
+    </details>
+    <div class="small" style="margin-top:12px"><b style="color:var(--ink)">Storage persistence:</b> ${pTxt}</div>
+  </div>`;
+
+  el.innerHTML=html;
+  const sel=$('#tpl-sel'); if(sel) sel.value=p.templateKey;
+}
+
+/* ---- profile actions ---- */
+function setProfile(k,v){
+  if(k==='age'||k==='heightCm') v=num(v);
+  S.profile[k]=v; save();
+  if(k==='templateKey'){ curDayIdx=0; }
+  renderProfile(); renderEat();
+}
+function addWeight(){
+  const disp=num($('#w-in').value); if(disp<=0){ toast('Enter weight'); return; }
+  const kg=toKg(disp,wUnit()); const t=todayStr();
+  S.weights=S.weights.filter(w=>w.date!==t); S.weights.push({date:t,kg});
+  save(); $('#w-in').value=''; renderProfile(); renderEat(); toast('Weight saved');
+}
+function delWeight(date){ S.weights=S.weights.filter(w=>w.date!==date); save(); renderProfile(); renderEat(); }
+function setSurplusManual(){ S.profile.surplus=Math.max(0,Math.round(num($('#surplus-in').value))); save(); renderProfile(); renderEat(); toast('Surplus set'); }
+function markBackedUp(){ S.meta.lastBackup=Date.now(); save(); }
+function daysAgoTxt(ts){ const d=Math.floor((Date.now()-ts)/864e5); return d<=0?'today':d===1?'yesterday':d+' days ago'; }
+function backupOverdue(){ const lb=S.meta.lastBackup; if(!lb) return true; return (Date.now()-lb)/864e5 >= CONFIG.backupReminderDays; }
+
+// Back up via the iOS share sheet (save to Files / iCloud / AirDrop). Falls back
+// to a file download + clipboard copy on platforms without Web Share files.
+async function backupNow(){
+  const blob=JSON.stringify(S);
+  const fname='forge-backup-'+todayStr()+'.json';
+  try{
+    if(navigator.canShare){
+      const file=new File([blob],fname,{type:'application/json'});
+      if(navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'FORGE backup'});
+        markBackedUp(); renderProfile(); renderEat(); toast('Backup shared'); return;
+      }
+    }
+  }catch(e){ if(e && e.name==='AbortError'){ return; } }
+  // fallback: download + clipboard
+  try{ await navigator.clipboard?.writeText(blob); }catch(e){}
+  const a=document.createElement('a'); a.href='data:application/json,'+encodeURIComponent(blob);
+  a.download=fname; a.click();
+  markBackedUp(); renderProfile(); renderEat(); toast('Backup saved');
+}
+function applyImport(obj){ S=migrate(obj); save(); curDayIdx=0; renderAll(); toast('Backup restored'); }
+function importData(){
+  try{ applyImport(JSON.parse($('#import-in').value)); }
+  catch(e){ toast('Invalid backup'); }
+}
+function importFile(ev){
+  const f=ev.target.files && ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ applyImport(JSON.parse(r.result)); }catch(e){ toast('Invalid backup file'); } };
+  r.readAsText(f);
+}
+// Ask iOS/browser to keep this storage from being evicted. Best-effort; iOS is inconsistent.
+async function requestPersistence(){
+  try{
+    if(navigator.storage && navigator.storage.persist){
+      const already = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+      const granted = already || await navigator.storage.persist();
+      S.meta.persistGranted = !!granted; save();
+    }
+  }catch(e){}
+}
+
+/* ================================================================
+   BULK SETUP — paste past weeks of data fast (first-run helper)
+   Call fromSetup() manually or use Profile import. Left as a simple
+   function you can trigger from the console if you prefer.
+   ================================================================ */
+function bulkAddWeights(list){ // list: [['YYYY-MM-DD', weightInCurrentUnit], ...]
+  list.forEach(([d,w])=>{ S.weights=S.weights.filter(x=>x.date!==d); S.weights.push({date:d,kg:toKg(num(w),wUnit())}); });
+  save(); renderAll(); toast('Weights added');
+}
+function bulkAddCalories(list){ // list: [['YYYY-MM-DD', kcal], ...] one entry/day
+  list.forEach(([d,k])=>{ S.calories.push({id:uid(),date:d,label:'day total',kcal:Math.round(num(k)),ts:Date.now()}); });
+  save(); renderAll(); toast('Calories added');
+}
+function bulkAddActive(list){ list.forEach(([d,k])=>{ S.activeKcal[d]=Math.round(num(k)); }); save(); renderAll(); }
+
+/* ================================================================
+   NAV
+   ================================================================ */
+function renderAll(){ renderEat(); renderLift(); renderProfile(); }
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const tab=btn.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===btn));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    $('#view-'+tab).classList.add('active');
+    window.scrollTo(0,0);
+  });
+});
+$('#today-label').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}).toUpperCase();
+renderAll();
+requestPersistence().then(()=>{ if(S.meta.persistGranted!=null) renderProfile(); });
+</script>
+</body>
+</html>
