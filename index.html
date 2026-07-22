@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- FORGE build marker: v4-overflow-fix-2026-07-22 — verify this exact string is present after any GitHub upload -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +34,7 @@
   --safe-t:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);overflow-x:hidden;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 body{max-width:640px;margin:0 auto;min-height:100vh;position:relative}
@@ -83,10 +84,11 @@ input,select{font-family:inherit}
 .bar.over .fill{background:linear-gradient(90deg,#7a3b30,var(--neg))}
 
 /* ---------- big number entry ---------- */
-.entry-row{display:flex;gap:8px;margin-bottom:10px}
-.entry-row input{flex:1;min-height:var(--tap);background:var(--panel-2);border:1px solid var(--line-2);
-  color:var(--ink);border-radius:var(--radius);padding:0 14px;font-size:20px;letter-spacing:.02em}
-.entry-row input::placeholder{color:var(--ink-faint);font-size:15px}
+.entry-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.entry-row input{flex:1 1 140px;min-width:0;min-height:var(--tap);background:var(--panel-2);border:1px solid var(--line-2);
+  color:var(--ink);border-radius:var(--radius);padding:0 14px;font-size:18px;letter-spacing:.02em}
+.entry-row input::placeholder{color:var(--ink-faint);font-size:14px}
+.entry-row .btn{flex:0 0 auto}
 .btn{min-height:var(--tap);border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink);
   border-radius:var(--radius);padding:0 16px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
 .btn.primary{background:var(--signal);color:#1a1204;border-color:var(--signal);font-weight:700}
@@ -98,10 +100,11 @@ input,select{font-family:inherit}
 
 /* ---------- quick eats chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:38px;padding:0 12px;background:var(--panel-2);border:1px solid var(--line);
+.chip{min-height:38px;padding:0 4px 0 12px;background:var(--panel-2);border:1px solid var(--line);
   border-radius:var(--radius);color:var(--ink);display:flex;align-items:center;gap:8px;font-size:13px}
+.chip .lbl{background:none;border:0;color:inherit;font:inherit;padding:0;display:flex;align-items:center;gap:8px;min-height:38px}
 .chip b{color:var(--signal);font-family:ui-monospace,monospace;font-size:12px}
-.chip .x{color:var(--ink-faint);font-size:16px;padding-left:2px;line-height:1}
+.chip .x{color:var(--ink-faint);font-size:18px;line-height:1;background:none;border:0;padding:6px 8px;min-height:38px}
 
 /* ---------- log list ---------- */
 .loglist{margin-top:4px}
@@ -128,8 +131,9 @@ input,select{font-family:inherit}
 .field input,.field select{width:100%;min-height:var(--tap);background:var(--panel-2);
   border:1px solid var(--line-2);color:var(--ink);border-radius:var(--radius);padding:0 12px;font-size:16px}
 .field.split{display:flex;gap:10px}
-.field.split>div{flex:1}
+.field.split>div{flex:1;min-width:0}
 .seg{display:flex;border:1px solid var(--line-2);border-radius:var(--radius);overflow:hidden}
+.seg button{min-width:0}
 .seg button{flex:1;min-height:var(--tap);background:var(--panel-2);border:0;color:var(--ink-dim);
   font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .seg button.on{background:var(--signal);color:#1a1204;font-weight:700}
@@ -142,6 +146,8 @@ input,select{font-family:inherit}
 .daypick button.on{background:var(--panel);border-color:var(--signal);color:var(--ink)}
 .ex{margin-bottom:12px}
 .ex-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}
+.ex-head .ex-info{min-width:0;flex:1}
+.ex-target{flex-shrink:0}
 .ex-name{font-size:15px;font-weight:600}
 .ex-cue{font-size:11px;color:var(--ink-faint);margin-top:2px;line-height:1.4}
 .ex-target{font-size:11px;color:var(--info);white-space:nowrap;font-family:ui-monospace,monospace;padding-top:2px}
@@ -150,10 +156,10 @@ input,select{font-family:inherit}
 .next b{color:var(--signal);font-family:ui-monospace,monospace}
 .next .tag{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);
   border:1px solid var(--line);padding:2px 5px;border-radius:2px}
-.setgrid{display:grid;grid-template-columns:22px 1fr 1fr 1fr 40px;gap:6px;align-items:center;margin-bottom:6px}
+.setgrid{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 34px;gap:5px;align-items:center;margin-bottom:6px}
 .setgrid .sh{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);text-align:center}
-.setgrid input{min-height:40px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
-  border-radius:2px;text-align:center;font-size:15px;font-family:ui-monospace,monospace;padding:0}
+.setgrid input{min-width:0;min-height:40px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+  border-radius:2px;text-align:center;font-size:16px;font-family:ui-monospace,monospace;padding:0 2px}
 .setgrid .sn{text-align:center;color:var(--ink-faint);font-size:12px;font-family:ui-monospace,monospace}
 .setgrid .logged{color:var(--pos);font-size:16px;text-align:center}
 
@@ -184,10 +190,11 @@ input,select{font-family:inherit}
 
 .small{font-size:11px;color:var(--ink-faint);line-height:1.5}
 .divlabel{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);margin:16px 0 8px}
-.inline-add{display:flex;gap:8px;margin-top:10px}
-.inline-add input{flex:1;min-height:40px;background:var(--panel-2);border:1px solid var(--line);
-  color:var(--ink);border-radius:2px;padding:0 10px;font-size:14px}
-.inline-add input.w{flex:0 0 90px}
+.inline-add{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.inline-add input{flex:1 1 100px;min-width:0;min-height:40px;background:var(--panel-2);border:1px solid var(--line);
+  color:var(--ink);border-radius:2px;padding:0 10px;font-size:16px}
+.inline-add input.w{flex:0 1 80px}
+.inline-add .btn{flex:0 0 auto}
 .toast{position:fixed;bottom:calc(76px + var(--safe-b));left:50%;transform:translateX(-50%);
   background:var(--panel-2);border:1px solid var(--line-2);color:var(--ink);padding:10px 16px;
   border-radius:var(--radius);font-size:13px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;
@@ -256,16 +263,10 @@ const CONFIG = {
   // Default daily "active energy" (Apple Fitness Move kcal). You update this
   // per day on the Eat tab; this is only the fallback when a day has none.
   defaultActiveKcal: 500,
-  quickEats: [
-    {name:'Whey scoop', kcal:120},
-    {name:'2 eggs', kcal:160},
-    {name:'Chicken 200g', kcal:330},
-    {name:'Rice 1 cup', kcal:205},
-    {name:'Peanut butter tbsp', kcal:95},
-    {name:'Greek yogurt', kcal:150},
-    {name:'Banana', kcal:105},
-    {name:'Olive oil tbsp', kcal:120},
-  ],
+  // Quick Eats starts empty on purpose — add your own from the Eat tab.
+  // Add here too if you want new devices/installs to start pre-seeded:
+  // {name:'Whey scoop', kcal:120},
+  quickEats: [],
   // increments for suggested load rounding
   inc: { kg:2.5, lb:5 },
   // nag to back up after this many days since the last export
@@ -392,7 +393,7 @@ function blankState(){
   return {
     profile:{ sex:'male', age:22, heightCm:178, weightUnit:'kg',
       surplus:CONFIG.gain.defaultSurplus, templateKey:'ul4' },
-    quickEats: CONFIG.quickEats.slice(),
+    quickEats: [],
     weights:[],        // {date:'YYYY-MM-DD', kg:Number}
     activeKcal:{},     // {'YYYY-MM-DD': kcal}  Apple Fitness Move calories
     calories:[],       // {id, date, label, kcal, ts}
@@ -402,7 +403,13 @@ function blankState(){
 }
 let S = load();
 function load(){ try{ const r=localStorage.getItem(KEY); return r?migrate(JSON.parse(r)):blankState(); }catch(e){ return blankState(); } }
-function migrate(s){ const b=blankState(); return Object.assign(b,s,{profile:Object.assign(b.profile,s.profile||{}),meta:Object.assign(b.meta,s.meta||{})}); }
+function migrate(s){
+  const b=blankState();
+  const out=Object.assign(b,s,{profile:Object.assign(b.profile,s.profile||{}),meta:Object.assign(b.meta,s.meta||{})});
+  // one-time: wipe any previously-seeded sample quick eats now that the app starts empty
+  if(!out.meta.qeReset1){ out.quickEats=[]; out.meta.qeReset1=true; }
+  return out;
+}
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
 
 /* ---------------- helpers ---------------- */
@@ -601,7 +608,8 @@ function renderEat(){
       <button class="btn primary" onclick="addKcal()">Enter</button>
     </div>
     <div class="divlabel">Quick eats</div>
-    <div class="chips">${S.quickEats.map((q,i)=>`<button class="chip" onclick="addKcal(${q.kcal},'${q.name.replace(/'/g,"")}')">${q.name} <b>${q.kcal}</b></button>`).join('')}</div>
+    <div class="chips">${S.quickEats.map((q,i)=>`<span class="chip"><button class="lbl" onclick="addKcal(${q.kcal},'${q.name.replace(/'/g,"")}')">${q.name} <b>${q.kcal}</b></button><button class="x" onclick="delQuickEat(${i})" aria-label="Remove ${q.name.replace(/'/g,"")}">×</button></span>`).join('')}</div>
+    ${S.quickEats.length===0?'<div class="empty">No quick eats yet — add the foods you eat often below.</div>':''}
     <div class="inline-add">
       <input id="qe-name" placeholder="new quick eat">
       <input id="qe-kcal" class="w mono" type="number" inputmode="numeric" placeholder="kcal">
@@ -705,6 +713,7 @@ function addQuickEat(){
   if(!n||k<=0){ toast('Name + kcal needed'); return; }
   S.quickEats.push({name:n,kcal:k}); save(); renderEat();
 }
+function delQuickEat(i){ S.quickEats.splice(i,1); save(); renderEat(); }
 function setActive(){ const v=Math.round(num($('#active-in').value)); S.activeKcal[todayStr()]=v; save(); renderEat(); toast('Active energy saved'); }
 function applySurplus(delta){ S.profile.surplus=Math.max(0,S.profile.surplus+delta); save(); renderEat(); toast('Surplus → '+S.profile.surplus); }
 
@@ -732,7 +741,7 @@ function renderLift(){
     const draftId='draft_'+ex.id;
     html+=`<div class="card ex">
       <div class="ex-head">
-        <div><div class="ex-name">${ex.name}</div><div class="ex-cue">${ex.cue}</div></div>
+        <div class="ex-info"><div class="ex-name">${ex.name}</div><div class="ex-cue">${ex.cue}</div></div>
         <div class="ex-target">${ex.sets}×${ex.lo}-${ex.hi}<br>RIR ${ex.rir.join('/')}</div>
       </div>`;
     // next-session projection
