@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- FORGE build marker: v4-overflow-fix-2026-07-22 — verify this exact string is present after any GitHub upload -->
+<!-- FORGE build marker: v5-datefix-2026-07-22 — verify this exact string is present after any GitHub upload -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -408,6 +408,15 @@ function migrate(s){
   const out=Object.assign(b,s,{profile:Object.assign(b.profile,s.profile||{}),meta:Object.assign(b.meta,s.meta||{})});
   // one-time: wipe any previously-seeded sample quick eats now that the app starts empty
   if(!out.meta.qeReset1){ out.quickEats=[]; out.meta.qeReset1=true; }
+  // one-time: repair entries mislabeled by the old UTC-based "today" (rolled the
+  // day over at 8pm Eastern instead of local midnight). Each entry's timestamp
+  // is a true instant, so recompute its date from that instead of trusting the
+  // stored date string.
+  if(!out.meta.dateFix1){
+    out.calories = out.calories.map(c=> c.ts ? Object.assign({},c,{date:localDateFromTs(c.ts)}) : c);
+    out.workouts = out.workouts.map(w=> w.ts ? Object.assign({},w,{date:localDateFromTs(w.ts)}) : w);
+    out.meta.dateFix1 = true;
+  }
   return out;
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
@@ -415,7 +424,13 @@ function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
 /* ---------------- helpers ---------------- */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
-function todayStr(d=new Date()){ return d.toISOString().slice(0,10); }
+function todayStr(d=new Date()){
+  // Local calendar date, NOT toISOString (which is UTC and rolls the day
+  // over at UTC midnight -- 8pm Eastern in July -- instead of local midnight).
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function localDateFromTs(ts){ return todayStr(new Date(ts)); }
 function fmtDateShort(s){ const d=new Date(s+'T00:00'); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
 function round(n,step){ return Math.round(n/step)*step; }
 function num(v){ const n=parseFloat(v); return isFinite(n)?n:0; }
